@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fietsvinder">
+<meta name="theme-color" content="#0E0F12">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Fietsvinder Zuid</title>
+<style>
+  :root{
+    --bg:#0E0F12; --card:#17191E; --card2:#1F2229; --line:#2A2E37;
+    --text:#F2F3F5; --muted:#8B919E; --acc:#C6FF3D; --accInk:#0E0F12;
+    --warn:#FFB23D; --bad:#FF5A5A;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+  body{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 20px)}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:22px;margin:0;letter-spacing:-.3px}
+  h1 span{color:var(--acc)}
+  .sub{color:var(--muted);font-size:14px}
+  .hidden{display:none!important}
+  button,.btn{appearance:none;border:0;font:inherit;cursor:pointer;text-decoration:none;
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    border-radius:16px;padding:15px 18px;font-weight:600;color:var(--text);background:var(--card2)}
+  .primary{background:var(--acc);color:var(--accInk)}
+  .ghost{background:transparent;border:1px solid var(--line)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  /* Empty state */
+  #empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    min-height:calc(100dvh - 140px);gap:18px}
+  .bigbtn{width:220px;height:220px;border-radius:50%;flex-direction:column;font-size:19px;
+    background:var(--acc);color:var(--accInk);box-shadow:0 0 0 10px rgba(198,255,61,.12),0 0 0 22px rgba(198,255,61,.05)}
+  .bigbtn svg{width:64px;height:64px}
+  /* Parked */
+  .photo{position:relative;border-radius:20px;overflow:hidden;background:var(--card);aspect-ratio:3/4;max-height:52dvh;width:100%}
+  .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .chip{position:absolute;left:12px;top:12px;background:rgba(14,15,18,.75);backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);padding:6px 10px;border-radius:999px;font-size:13px;font-weight:600}
+  .card{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
+  .timer .big{font-size:26px;font-weight:700;letter-spacing:-.4px}
+  .bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+  .bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .4s}
+  .timer.warn .bar i{background:var(--warn)} .timer.bad .bar i{background:var(--bad)}
+  .timer.warn .big{color:var(--warn)} .timer.bad .big{color:var(--bad)}
+  .nav{display:flex;align-items:center;gap:16px}
+  .arrow{width:72px;height:72px;flex:none;border-radius:50%;background:var(--card2);display:grid;place-items:center}
+  .arrow svg{width:40px;height:40px;transition:transform .25s ease-out}
+  .dist{font-size:26px;font-weight:700;letter-spacing:-.4px}
+  .actions{display:grid;gap:10px;margin-top:14px}
+  .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;padding:8px;width:auto;margin:6px auto 0;text-decoration:underline}
+  /* Sheet */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:10}
+  .sheet{background:var(--card);width:100%;border-radius:22px 22px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);max-height:88dvh;overflow:auto}
+  .sheet h2{margin:0 0 6px;font-size:20px}
+  .sheet ol{padding-left:20px;margin:12px 0 16px;color:#D6D8DD}
+  .sheet li{margin-bottom:8px}
+  .fullimg{position:fixed;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center}
+  .fullimg img{max-width:100%;max-height:100%}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);
+    background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:30}
+  .spinner{width:18px;height:18px;border:3px solid rgba(0,0,0,.25);border-top-color:var(--accInk);border-radius:50%;animation:s 1s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Fiets<span>vinder</span></h1>
+    <div class="sub">Station Amsterdam Zuid</div>
+  </div>
+</header>
+
+<input id="cam" type="file" accept="image/*" capture="environment" class="hidden">
+
+<!-- Geen fiets opgeslagen -->
+<section id="empty" class="hidden">
+  <button class="bigbtn" id="parkBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
+    Fiets geparkeerd
+  </button>
+  <div class="sub" style="max-width:260px">Maak een foto van je fiets. Locatie en tijd worden automatisch opgeslagen, niet in je fotobibliotheek.</div>
+</section>
+
+<!-- Fiets staat geparkeerd -->
+<section id="parked" class="hidden">
+  <div class="photo" id="photoWrap">
+    <img id="photo" alt="Foto van je geparkeerde fiets">
+    <div class="chip" id="when"></div>
+  </div>
+
+  <div class="card nav" id="navCard">
+    <div class="arrow" id="arrowBox">
+      <svg id="arrow" viewBox="0 0 24 24" fill="var(--acc)"><path d="M12 2l7 19-7-4-7 4z"/></svg>
+    </div>
+    <div style="flex:1;min-width:0">
+      <div class="dist" id="dist">…</div>
+      <div class="sub" id="distSub">Locatie zoeken…</div>
+    </div>
+  </div>
+
+  <div class="card timer" id="timerCard">
+    <div class="sub">Staat er al</div>
+    <div class="big" id="dur"></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="sub" id="left"></div>
+  </div>
+
+  <div class="actions">
+    <div class="row">
+      <a class="btn ghost" id="mapsLink" target="_blank" rel="noopener">🗺️ Kaart</a>
+      <button class="ghost" id="compassBtn">🧭 Kompas</button>
+    </div>
+    <button class="primary" id="pickedBtn">✅ Fiets opgehaald</button>
+    <div class="row">
+      <button id="retakeBtn">📸 Nieuwe plek</button>
+      <button id="goneBtn">🚨 Fiets weg?</button>
+    </div>
+  </div>
+</section>
+
+<!-- Fiets weg? -->
+<div class="scrim hidden" id="goneSheet">
+  <div class="sheet">
+    <h2>Fiets niet gevonden?</h2>
+    <div class="sub">Rond station Zuid mag een fiets max. 14 dagen staan, en alleen in de stallingen of rekken. Een weggehaalde Swapfiets gaat terug naar Swapfiets.</div>
+    <ol>
+      <li>Check de foto en de pijl hierboven nog eens: sta je in de juiste stalling en op de juiste verdieping?</li>
+      <li>Meld hem als vermist in de <b>Swapfiets-app</b> → <i>I need help</i>.</li>
+      <li>Gebruik dit als bewijs: <span id="proof" class="sub"></span></li>
+    </ol>
+    <div class="actions" style="margin-top:0">
+      <button class="primary" id="copyProof">📋 Kopieer gegevens</button>
+      <a class="btn" href="https://help.swapfiets.com/my-bike-is-gone" target="_blank" rel="noopener">Swapfiets hulp­pagina ↗</a>
+      <button class="ghost" id="closeGone">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<div class="fullimg hidden" id="full"><img id="fullImg" alt=""></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const MAX_DAYS = 14;           // max parkeerduur rond station Zuid
+const WARN_DAYS = 10;
+const $ = id => document.getElementById(id);
+
+/* ---------- opslag (IndexedDB, met localStorage als reserve) ---------- */
+const DB = {
+  db: null,
+  async open(){
+    if (this.db) return this.db;
+    return this.db = await new Promise((res, rej) => {
+      const r = indexedDB.open('fietsvinder', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  },
+  async get(k){
+    try { const db = await this.open();
+      return await new Promise((res, rej) => { const t = db.transaction('kv').objectStore('kv').get(k);
+        t.onsuccess = () => res(t.result); t.onerror = () => rej(t.error); });
+    } catch(e){ try { return JSON.parse(localStorage.getItem(k)); } catch(_) { return null; } }
+  },
+  async set(k, v){
+    try { const db = await this.open();
+      await new Promise((res, rej) => { const tx = db.transaction('kv','readwrite');
+        v === undefined ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    } catch(e){ try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(_){} }
+  }
+};
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+/* ---------- hulpjes ---------- */
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2200); }
+
+function fmtWhen(ts){
+  const d = new Date(ts), now = new Date();
+  const time = d.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'});
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return 'Vandaag ' + time;
+  if (d.toDateString() === y.toDateString()) return 'Gisteren ' + time;
+  return d.toLocaleDateString('nl-NL', {weekday:'short', day:'numeric', month:'short'}) + ' ' + time;
+}
+function fmtDur(ms){
+  const m = Math.floor(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d >= 1) return d + (d === 1 ? ' dag' : ' dagen') + (h % 24 ? ' ' + (h % 24) + ' uur' : '');
+  if (h >= 1) return h + ' uur ' + (m % 60) + ' min';
+  return Math.max(m, 0) + ' min';
+}
+function haversine(a, b){
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const s = Math.sin(dLat/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+function bearing(a, b){
+  const r = x => x * Math.PI / 180;
+  const y = Math.sin(r(b.lng - a.lng)) * Math.cos(r(b.lat));
+  const x = Math.cos(r(a.lat))*Math.sin(r(b.lat)) - Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng - a.lng));
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function dirName(deg){ return ['noord','noordoost','oost','zuidoost','zuid','zuidwest','west','noordwest'][Math.round(deg/45) % 8]; }
+
+function getPosition(timeout = 15000){
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(
+      p => res({lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy)}),
+      () => res(null), {enableHighAccuracy:true, timeout, maximumAge:0});
+  });
+}
+
+/* Foto verkleinen zodat de app licht blijft */
+async function compress(file, max = 1400, q = .72){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', q);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- staat ---------- */
+let parking = null, here = null, heading = null, watchId = null, tick = null;
+
+async function render(){
+  parking = await DB.get('parking');
+  $('empty').classList.toggle('hidden', !!parking);
+  $('parked').classList.toggle('hidden', !parking);
+  stopLive();
+  if (!parking) return;
+
+  $('photo').src = parking.photo;
+  $('when').textContent = '📍 ' + fmtWhen(parking.ts);
+  updateTimer(); tick = setInterval(updateTimer, 30000);
+
+  if (parking.pos){
+    const {lat, lng} = parking.pos;
+    $('mapsLink').href = `https://maps.apple.com/?ll=${lat},${lng}&q=Mijn%20fiets&dirflg=w`;
+    $('mapsLink').classList.remove('hidden');
+    $('navCard').classList.remove('hidden');
+    startLive();
+  } else {
+    $('mapsLink').classList.add('hidden');
+    $('compassBtn').classList.add('hidden');
+    $('navCard').classList.add('hidden');
+  }
+}
+
+function updateTimer(){
+  if (!parking) return;
+  const ms = Date.now() - parking.ts, days = ms / 864e5;
+  $('dur').textContent = fmtDur(ms);
+  $('barFill').style.width = Math.min(100, days / MAX_DAYS * 100) + '%';
+  const left = MAX_DAYS - days;
+  const card = $('timerCard'); card.classList.remove('warn','bad');
+  if (left <= 0){ card.classList.add('bad'); $('left').textContent = 'Langer dan 14 dagen: kans dat hij is weggehaald!'; }
+  else if (days >= WARN_DAYS){ card.classList.add(left < 2 ? 'bad' : 'warn');
+    $('left').textContent = `Let op: nog ${fmtDur(left * 864e5)} tot de max. van 14 dagen`; }
+  else $('left').textContent = `Nog ${Math.ceil(left)} dagen tot de max. van 14 dagen`;
+}
+
+function startLive(){
+  if (!navigator.geolocation) return;
+  watchId = navigator.geolocation.watchPosition(p => {
+    here = {lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy)};
+    updateNav();
+  }, () => { $('dist').textContent = '—'; $('distSub').textContent = 'Geen locatietoegang. Gebruik de kaart of foto.'; },
+  {enableHighAccuracy:true, maximumAge:3000, timeout:20000});
+}
+function stopLive(){
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; clearInterval(tick);
+}
+function updateNav(){
+  if (!here || !parking || !parking.pos) return;
+  const d = haversine(here, parking.pos), b = bearing(here, parking.pos);
+  const unc = (here.acc || 0) + (parking.pos.acc || 0);
+  if (d < Math.max(12, unc * 0.6)){
+    $('dist').textContent = 'Je bent er bijna';
+    $('distSub').textContent = 'Kijk nu naar de foto om je fiets te herkennen';
+  } else {
+    $('dist').textContent = d < 1000 ? Math.round(d) + ' m' : (d/1000).toFixed(1).replace('.', ',') + ' km';
+    $('distSub').textContent = `Richting ${dirName(b)} · ±${Math.round(unc)} m nauwkeurig`;
+  }
+  const rot = heading === null ? b : b - heading;
+  $('arrow').style.transform = `rotate(${rot}deg)`;
+}
+
+/* Kompas (iOS vraagt toestemming) */
+$('compassBtn').onclick = async () => {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== 'granted') return toast('Kompas niet toegestaan');
+    }
+    window.addEventListener('deviceorientation', e => {
+      if (typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
+      else if (e.absolute && e.alpha !== null) heading = 360 - e.alpha;
+      else return;
+      updateNav();
+    });
+    $('compassBtn').textContent = '🧭 Kompas aan';
+    toast('Houd je telefoon plat, de pijl wijst naar je fiets');
+  } catch(e){ toast('Kompas niet beschikbaar'); }
+};
+
+/* ---------- parkeren ---------- */
+let posPromise = null;
+function startPark(){
+  posPromise = getPosition();          // GPS al starten terwijl je de foto maakt
+  $('cam').value = '';
+  $('cam').click();
+}
+$('parkBtn').onclick = startPark;
+$('retakeBtn').onclick = startPark;
+
+$('cam').onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const btn = $('parkBtn'); const old = btn.innerHTML;
+  btn.innerHTML = '<div class="spinner"></div>Opslaan…';
+  try {
+    const [photo, pos] = await Promise.all([compress(file), posPromise || getPosition()]);
+    await DB.set('parking', {photo, pos, ts: Date.now()});   // overschrijft de vorige plek
+    toast(pos ? 'Opgeslagen met locatie ✓' : 'Opgeslagen (zonder locatie)');
+  } catch(err){ toast('Opslaan mislukt, probeer opnieuw'); }
+  btn.innerHTML = old;
+  render();
+};
+
+$('pickedBtn').onclick = async () => { await DB.set('parking', undefined); toast('Fijne rit! 🚲'); render(); };
+
+/* ---------- fiets weg? ---------- */
+function proofText(){
+  if (!parking) return '';
+  const d = new Date(parking.ts).toLocaleString('nl-NL', {dateStyle:'full', timeStyle:'short'});
+  const p = parking.pos ? ` Locatie: ${parking.pos.lat.toFixed(6)}, ${parking.pos.lng.toFixed(6)} (±${parking.pos.acc} m), https://maps.apple.com/?ll=${parking.pos.lat},${parking.pos.lng}` : '';
+  return `Geparkeerd bij station Amsterdam Zuid op ${d}.${p}`;
+}
+$('goneBtn').onclick = () => { $('proof').textContent = proofText(); $('goneSheet').classList.remove('hidden'); };
+$('closeGone').onclick = () => $('goneSheet').classList.add('hidden');
+$('goneSheet').onclick = e => { if (e.target.id === 'goneSheet') $('goneSheet').classList.add('hidden'); };
+$('copyProof').onclick = async () => {
+  try { await navigator.clipboard.writeText(proofText()); toast('Gekopieerd ✓'); }
+  catch(e){ toast('Kopiëren lukte niet'); }
+};
+
+/* Foto groot bekijken */
+$('photoWrap').onclick = () => { $('fullImg').src = parking.photo; $('full').classList.remove('hidden'); };
+$('full').onclick = () => $('full').classList.add('hidden');
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); else stopLive(); });
+render();
+</script>
+</body>
+</html>
